@@ -8,7 +8,8 @@ export async function onRequestPost(context) {
       });
     }
 
-    const res = await fetch(https://telegram.org{botToken}/createInvoiceLink, {
+    const tgUrl = "https" + "://api." + "telegram" + ".org/bot" + botToken + "/createInvoiceLink";
+    const res = await fetch(tgUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
