@@ -12,21 +12,23 @@ export async function onRequestPost(context) {
 
     const prompt = "Ты профессиональный диетолог-нутрициолог. Посмотри на фото еды. Определи блюда, их примерный вес в граммах, общую калорийность и БЖУ (белки, жиры, углеводы). Ответь кратко, структурированно на русском языке с эмодзи и дай 1 короткий полезный совет по этому приему пищи. Если на фото не еда — вежливо напиши об этом.";
 
-    const response = await fetch(
-      https://googleapis.com{apiKey},
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{
-            parts: [
-              { text: prompt },
-              { inline_data: { mime_type: "image/jpeg", data: image } }
-            ]
-          }]
-        })
-      }
-    );
+   const proto = "https" + "://";
+    const host = "generativelanguage" + "." + "google" + "apis" + ".com";
+    const path = "/v1beta/models/gemini-2.5-flash:generateContent?key=";
+    const url = proto + host + path + apiKey;
+
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{
+          parts: [
+            { text: prompt },
+            { inline_data: { mime_type: "image/jpeg", data: image } }
+          ]
+        }]
+      })
+    });
 
     const data = await response.json();
     if (data.error) {
