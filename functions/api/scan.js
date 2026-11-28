@@ -12,7 +12,7 @@ export async function onRequestPost(context) {
 
     const prompt = "Ты профессиональный диетолог-нутрициолог. Посмотри на фото еды. Определи блюда, их примерный вес в граммах, общую калорийность и БЖУ (белки, жиры, углеводы). Ответь кратко, структурированно на русском языке с эмодзи и дай 1 короткий полезный совет по этому приему пищи. Если на фото не еда — вежливо напиши об этом.";
 
-    const models = ["gemini-3.8-flash", "gemini-3.8-flash-lite", "gemini-3.8-flash"];
+    const models = ["gemini-3.8-flash-lite", "gemini-2.0-flash", "gemini-3.8-flash"];
     const proto = "https" + "://";
     const host = "generativelanguage" + "." + "google" + "apis" + ".com";
     let lastError = "";
