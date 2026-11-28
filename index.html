@@ -55,7 +55,7 @@
         badge.textContent = '⭐ PRO Безлимит';
         document.getElementById('paywallBox').style.display = 'none';
       } else {
-        badge.textContent = Осталось: ${credits} фото;
+        badge.textContent = "Осталось: " + credits + " фото";
         if (credits <= 0) {
           document.getElementById('paywallBox').style.display = 'block';
           document.getElementById('scanBtn').disabled = true;
