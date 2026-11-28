@@ -33,8 +33,9 @@ export async function onRequestPost(context) {
             ]
           }
         ],
+        include_reasoning: false,
         temperature: 0.3,
-        max_tokens: 800
+        max_tokens: 600
       })
     });
 
@@ -44,8 +45,7 @@ export async function onRequestPost(context) {
       throw new Error(data.error.message || "Ошибка нейросети Groq");
     }
 
-    const rawAnswer = data.choices?.[0]?.message?.content || "Не удалось распознать блюдо.";
-    const answer = rawAnswer.replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+    const answer = data.choices?.[0]?.message?.content || "Не удалось распознать блюдо.";
 
     return new Response(JSON.stringify({ answer }), {
       headers: { "Content-Type": "application/json" }
