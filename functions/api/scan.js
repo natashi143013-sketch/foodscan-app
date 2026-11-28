@@ -1,56 +1,57 @@
 export async function onRequestPost(context) {
   try {
     const { image } = await context.request.json();
-    const apiKey = context.env.GEMINI_API_KEY;
+    const apiKey = context.env.GROQ_API_KEY;
 
     if (!apiKey) {
-      return new Response(JSON.stringify({ error: "Ключ ИИ еще не добавлен в настройки сервера" }), {
+      return new Response(JSON.stringify({ error: "Ключ GROQ_API_KEY еще не добавлен в настройки сервера" }), {
         status: 500,
         headers: { "Content-Type": "application/json" }
       });
     }
 
-    const prompt = "Ты профессиональный диетолог-нутрициолог. Посмотри на фото еды. Определи блюда, их примерный вес в граммах, общую калорийность и БЖУ (белки, жиры, углеводы). Ответь кратко, структурированно на русском языке с эмодзи и дай 1 короткий полезный совет по этому приему пищи. Если на фото не еда — вежливо напиши об этом.";
+    const prompt = "Вы профессиональный диетолог-нутрициолог. Посмотрите на фото еды. Определите блюда, их примерный вес в граммах, общую калорийность и БЖУ (белки, жиры, углеводы). Ответ краткий, структурированный, на русском языке.";
 
-    const models = ["gemini-3.8-flash", "gemini-3.8-flash"];
-    const proto = "https" + "://";
-    const host = "generativelanguage" + "." + "google" + "apis" + ".com";
-    let lastError = "";
+    const host = ["api", "groq", "com"].join(".");
+    const path = ["openai", "v1", "chat", "completions"].join("/");
+    const endpoint = https://${host}/${path};
 
-    for (const model of models) {
-      const path = "/v1beta/models/" + model + ":generateContent?key=";
-      const response = await fetch(proto + host + path + apiKey, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{
-            parts: [
-              { text: prompt },
-              { inline_data: { mime_type: "image/jpeg", data: image } }
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": Bearer ${apiKey}
+      },
+      body: JSON.stringify({
+        model: "qwen/qwen3.8-27b",
+        messages: [
+          {
+            role: "user",
+            content: [
+              { type: "text", text: prompt },
+              { type: "image_url", image_url: { url: data:image/jpeg;base64,${image} } }
             ]
-          }]
-        })
-      });
+          }
+        ],
+        temperature: 0.3,
+        max_tokens: 800
+      })
+    });
 
-      const data = await response.json();
-      if (!data.error) {
-        const candidate = data.candidates && data.candidates.at(0);
-        const part = candidate && candidate.content && candidate.content.parts && candidate.content.parts.at(0);
-        const reply = (part && part.text) || "Не удалось распознать блюдо.";
-        return new Response(JSON.stringify({ reply }), {
-          headers: { "Content-Type": "application/json" }
-        });
-      }
-      lastError = data.error.message || "Ошибка ИИ";
+    const data = await response.json();
+
+    if (data.error) {
+      throw new Error(data.error.message || "Ошибка нейросети Groq");
     }
 
-    const friendlyError = lastError.includes("high demand")
-      ? "Серверы нейросети сейчас перегружены. Пожалуйста, нажмите кнопку ещё раз через 5 секунд."
-      : lastError;
+    const rawAnswer = data.choices?.[0]?.message?.content || "Не удалось распознать блюдо.";
+    const answer = rawAnswer.replace(/<think>[\s\S]*?<\/think>/g, "").trim();
 
-    throw new Error(friendlyError);
-  } catch (err) {
-    return new Response(JSON.stringify({ error: err.message }), {
+    return new Response(JSON.stringify({ answer }), {
+      headers: { "Content-Type": "application/json" }
+    });
+  } catch (error) {
+    return new Response(JSON.stringify({ error: Ошибка: ${error.message} }), {
       status: 500,
       headers: { "Content-Type": "application/json" }
     });
