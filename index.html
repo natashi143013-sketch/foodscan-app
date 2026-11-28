@@ -1,0 +1,98 @@
+function updateUI() {
+      const badge = document.getElementById('creditsBadge');
+      if (isPro) {
+        badge.textContent = '⭐ PRO Безлимит';
+        document.getElementById('paywallBox').style.display = 'none';
+      } else {
+        badge.textContent = Осталось: ${credits} фото;
+        if (credits <= 0) {
+          document.getElementById('paywallBox').style.display = 'block';
+          document.getElementById('scanBtn').disabled = true;
+        }
+      }
+    }
+    updateUI();
+
+    document.getElementById('fileInput').addEventListener('change', function(e) {
+      const file = e.target.files.item(0);
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(event) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const maxW = 800;
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+          document.getElementById('preview').src = dataUrl;
+          document.getElementById('preview').style.display = 'block';
+          document.getElementById('placeholder').style.display = 'none';
+          imageBase64 = dataUrl.substring(dataUrl.indexOf(',') + 1);
+          if (isPro || credits > 0) document.getElementById('scanBtn').disabled = false;
+        };
+        img.src = event.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    async function analyzeFood() {
+      if (!imageBase64 || (!isPro && credits <= 0)) return;
+      const btn = document.getElementById('scanBtn');
+      const loader = document.getElementById('loader');
+      const resultBox = document.getElementById('resultBox');
+      btn.disabled = true;
+      loader.style.display = 'block';
+      resultBox.style.display = 'none';
+
+      try {
+        const res = await fetch('/api/scan', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ image: imageBase64 })
+        });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+
+        resultBox.textContent = data.reply;
+        resultBox.style.display = 'block';
+
+        if (!isPro) {
+          credits = Math.max(0, credits - 1);
+          localStorage.setItem('foodscan_credits', credits);
+          updateUI();
+        }
+      } catch (err) {
+        resultBox.textContent = '⚠️ Ошибка: ' + err.message;
+        resultBox.style.display = 'block';
+      } finally {
+        loader.style.display = 'none';
+        if (isPro || credits > 0) btn.disabled = false;
+      }
+    }
+
+    async function buyPro() {
+      try {
+        const res = await fetch('/api/invoice', { method: 'POST' });
+        const data = await res.json();
+        if (data.invoiceLink) {
+          tg.openInvoice(data.invoiceLink, function(status) {
+            if (status === 'paid') {
+              isPro = true;
+              localStorage.setItem('foodscan_pro', 'true');
+              updateUI();
+              tg.showAlert('🎉 Оплата прошла! Безлимит активирован.');
+            }
+          });
+        } else {
+          tg.showAlert('Настройте BOT_TOKEN в Cloudflare для приема Stars.');
+        }
+      } catch (e) {
+        tg.showAlert('Ошибка создания счета: ' + e.message);
+      }
+    }
+  </script>
+</body>
+</html>
