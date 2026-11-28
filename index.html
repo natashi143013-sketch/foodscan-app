@@ -31,7 +31,7 @@
         <div style="font-weight: 600; margin-bottom: 4px;">Сфотографируйте еду или выберите фото</div>
         <div style="color: #94a3b8; font-size: 13px;">ИИ определит блюда, вес, калории и БЖУ</div>
       </div>
-      <input type="file" id="fileInput"  style="display: none;">
+      <input type="file" id="fileInput" style="display: none;">
     </div>
     <button class="btn" id="scanBtn" onclick="analyzeFood()" disabled>Посчитать калории</button>
     <div id="loader" style="display:none; margin:16px; color:#22c55e;">⏳ Анализирую блюдо...</div>
@@ -41,7 +41,6 @@
       <button class="btn btn-pro" onclick="buyPro()">⭐ Открыть безлимит (150 Stars)</button>
     </div>
   </div>
-  <script src="https://telegram.org"></script>
   <script>
     const tg = window.Telegram && window.Telegram.WebApp;
     if (tg) tg.expand();
@@ -65,30 +64,30 @@
     }
     updateUI();
 
-    document.getElementById('fileInput').addEventListener('change', function(e) {
-      const file = e.target.files.item(0);
-      if (!file) return;
+    document.getElementById('fileInput').onchange = function(e) {
+      const files = e.target.files;
+      if (!files || !files.length) return;
       const reader = new FileReader();
-      reader.onload = function(event) {
+      reader.onload = function(ev) {
         const img = new Image();
         img.onload = function() {
           const canvas = document.createElement('canvas');
-          const maxW = 800;
-          const scale = Math.min(1, maxW / img.width);
+          const scale = Math.min(1, 800 / img.width);
           canvas.width = img.width * scale;
           canvas.height = img.height * scale;
           canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-          const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
-          document.getElementById('preview').src = dataUrl;
-          document.getElementById('preview').style.display = 'block';
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+          const prev = document.getElementById('preview');
+          prev.src = dataUrl;
+          prev.style.display = 'block';
           document.getElementById('placeholder').style.display = 'none';
           imageBase64 = dataUrl.substring(dataUrl.indexOf(',') + 1);
           if (isPro || credits > 0) document.getElementById('scanBtn').disabled = false;
         };
-        img.src = event.target.result;
+        img.src = ev.target.result;
       };
-      reader.readAsDataURL(file);
-    });
+      reader.readAsDataURL(files.item(0));
+    };
 
     async function analyzeFood() {
       if (!imageBase64 || (!isPro && credits <= 0)) return;
