@@ -77,7 +77,7 @@ function updateUI() {
       try {
         const res = await fetch('/api/invoice', { method: 'POST' });
         const data = await res.json();
-        if (data.invoiceLink) {
+        if (data.invoiceLink && tg) {
           tg.openInvoice(data.invoiceLink, function(status) {
             if (status === 'paid') {
               isPro = true;
@@ -87,10 +87,10 @@ function updateUI() {
             }
           });
         } else {
-          tg.showAlert('Настройте BOT_TOKEN в Cloudflare для приема Stars.');
+          alert('Оплата через Telegram Stars работает при открытии приложения внутри Telegram.');
         }
       } catch (e) {
-        tg.showAlert('Ошибка создания счета: ' + e.message);
+        alert('Ошибка создания счета: ' + e.message);
       }
     }
   </script>
