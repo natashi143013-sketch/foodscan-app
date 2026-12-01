@@ -1,56 +1,49 @@
 export async function onRequestPost(context) {
   try {
-    const { image } = await context.request.json();
-    const apiKey = context.env.GROQ_API_KEY;
-
+    const apiKey = context.env.GEMINI_API_KEY;
     if (!apiKey) {
-      return new Response(JSON.stringify({ error: "Ключ GROQ_API_KEY еще не добавлен в настройки сервера" }), {
+      return new Response(JSON.stringify({ error: "Ключ GEMINI_API_KEY не найден в настройках" }), {
         status: 500,
         headers: { "Content-Type": "application/json" }
       });
     }
 
-    const prompt = "Вы профессиональный диетолог-нутрициолог. Посмотрите на фото еды. Определите блюда, их примерный вес в граммах, общую калорийность и БЖУ (белки, жиры, углеводы). Ответ краткий, структурированный, на русском языке.";
+    const body = await context.request.json();
+    const image = body.image;
 
-    const host = ["api", "groq", "com"].join(".");
-    const path = ["openai", "v1", "chat", "completions"].join("/");
-    const endpoint = "https://" + host + "/" + path;
+    const prompt = "Вы профессиональный диетолог-нутрициолог. Посмотрите на фото еды. Определите блюда, их примерный вес в граммах, калорийность и БЖУ (белки, жиры, углеводы). Ответ дайте кратко, структурированно и на русском языке.";
 
-    const response = await fetch(endpoint, {
+    const url = "https://generativelanguage.googleapis.com/v1beta/mode1s/gemini-2.5-flash:generateContent?key=" + apiKey;
+
+    const response = await fetch(url, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-       "Authorization": "Bearer" + apiKey
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: "meta-llama/llama-4-scout-17b-16e-instruct",
-        messages: [
-          {
-            role: "user",
-            content: [
-              { type: "text", text: prompt },
-              { type: "image_url", image_url: { url: data:image/jpeg;base64,${image} } }
-            ]
-          }
-         ]
-        temperature: 0.3,
-        max_tokens: 600
+        contents: [{
+          parts: [
+            { text: prompt },
+            { inline_data: { mime_type: "image/jpeg", data: image } }
+          ]
+        }]
       })
     });
 
     const data = await response.json();
 
     if (data.error) {
-      throw new Error(data.error.message || "Ошибка нейросети Groq");
+      return new Response(JSON.stringify({ error: "Ошибка Gemini: " + data.error.message }), {
+        status: 500,
+        headers: { "Content-Type": "application/json" }
+      });
     }
 
-    const answer = data.choices?.[0]?.message?.content || "Не удалось распознать блюдо.";
+    const answer = data.candidates?.[0]?.content?.parts?.[0]?.text || "Не удалось распознать блюдо.";
 
-    return new Response(JSON.stringify({ answer }), {
+    return new Response(JSON.stringify({ answer: answer }), {
       headers: { "Content-Type": "application/json" }
     });
   } catch (error) {
-    return new Response(JSON.stringify({ error: "Ошибка:" + error.message}), {
+    return new Response(JSON.stringify({ error: "Ошибка сервера: " + error.message }), {
       status: 500,
       headers: { "Content-Type": "application/json" }
     });
