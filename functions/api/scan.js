@@ -39,7 +39,7 @@ export async function onRequestPost(context) {
 
     const answer = data.candidates?.[0]?.content?.parts?.[0]?.text || "Не удалось распознать блюдо.";
 
-    return new Response(JSON.stringify({ answer: answer }), {
+    return new Response(JSON.stringify({ reply: answer }), {
       headers: { "Content-Type": "application/json" }
     });
   } catch (error) {
