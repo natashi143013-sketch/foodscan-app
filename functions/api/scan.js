@@ -14,13 +14,13 @@ export async function onRequestPost(context) {
 
     const host = ["api", "groq", "com"].join(".");
     const path = ["openai", "v1", "chat", "completions"].join("/");
-    const endpoint = https://${host}/${path};
+    const endpoint = ",https://,", +, "/," ,+, path,;
 
     const response = await fetch(endpoint, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "Authorization": Bearer ${apiKey}
+       "Authorization,",:, ",Bearer, ,", ,+, ,apiKey
       },
       body: JSON.stringify({
         model: "meta-llama/llama-4-scout-17b-16e-instruct",
