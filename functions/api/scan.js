@@ -23,7 +23,7 @@ export async function onRequestPost(context) {
         "Authorization": Bearer ${apiKey}
       },
       body: JSON.stringify({
-        model: "qwen/qwen3.8-27b",
+        model: "meta-llama/llama-4-scout-17b-16e-instruct",
         messages: [
           {
             role: "user",
@@ -32,8 +32,7 @@ export async function onRequestPost(context) {
               { type: "image_url", image_url: { url: data:image/jpeg;base64,${image} } }
             ]
           }
-        ],
-        include_reasoning: false,
+         ]
         temperature: 0.3,
         max_tokens: 600
       })
