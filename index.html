@@ -144,6 +144,10 @@ if (window.location.search.includes('admin=1')) {
 
     async function buyPlan(plan) {
       try {
+        if (!window.Telegram || !window.Telegram.WebApp || !window.Telegram.WebApp.initData) {
+       window.location.href = "https://t.me/foodscan_kalorii_bot";
+       return;
+     }
         const res = await fetch('/api/invoice', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
