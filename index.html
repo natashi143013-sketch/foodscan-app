@@ -3,114 +3,137 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ФудСкан ИИ - Калории по фото</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <title>ФудСкан ИИ — Калории по фото</title>
+  <script src="https://telegram.org"></script>
   <style>
     body { margin: 0; background: #0f172a; color: #f8fafc; font-family: sans-serif; padding: 16px; display: flex; flex-direction: column; align-items: center; }
     .header { width: 100%; max-width: 420px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
     .badge { background: rgba(34, 197, 94, 0.15); color: #22c55e; padding: 6px 12px; border-radius: 20px; font-weight: 600; font-size: 13px; }
-    .card { background: #1e293b; border-radius: 20px; padding: 20px; width: 100%; max-width: 420px; text-align: center; }
-    .upload-box { border: 2px dashed #334155; border-radius: 16px; padding: 30px 16px; cursor: pointer; margin-bottom: 16px; }
-    #preview { max-width: 100%; max-height: 240px; border-radius: 12px; display: none; margin: 0 auto 12px; }
+    .card { background: #1e293b; border-radius: 20px; padding: 20px; width: 100%; max-width: 420px; text-align: center; box-sizing: border-box; }
+    .upload-box { border: 2px dashed #475569; border-radius: 16px; padding: 24px; cursor: pointer; margin-bottom: 16px; }
+    .preview { max-width: 100%; max-height: 240px; border-radius: 12px; display: none; margin: 0 auto 16px; }
     .btn { background: #22c55e; color: #052e16; border: none; padding: 15px 20px; border-radius: 14px; font-size: 16px; font-weight: 700; width: 100%; cursor: pointer; }
     .btn:disabled { opacity: 0.5; }
     .btn-pack { background: #3b82f6; color: #fff; margin-top: 10px; }
-    .btn-pro { background: #eab308; color: #0f172a; margin-top: 10px; }
+    .btn-unlim { background: #eab308; color: #0f172a; margin-top: 10px; }
     .result { text-align: left; margin-top: 16px; background: #0f172a; padding: 16px; border-radius: 14px; line-height: 1.5; font-size: 14px; display: none; white-space: pre-line; }
-    .paywall { display: none; margin-top: 16px; padding: 16px; background: rgba(245, 158, 11, 0.1); border: 1px solid #f59e0b; border-radius: 16px; }
+    .paywall { display: none; margin-top: 16px; padding: 16px; background: rgba(245, 158, 11, 0.1); border: 1px solid #f59e0b; border-radius: 14px; }
   </style>
 </head>
 <body>
   <div class="header">
-    <div style="font-weight: 800; font-size: 18px; cursor: pointer;" onclick="secretAdmin()">🍏 ФудСкан ИИ</div>
+    <div style="font-weight: 800; font-size: 18px; cursor: pointer; user-select: none;" onclick="secretAdmin()">🍏 ФудСкан ИИ</div>
     <div class="badge" id="creditsBadge">Бесплатно: 3 фото</div>
   </div>
 
+  <div id="adminBar" style="display:none; width:100%; max-width:420px; margin-bottom:12px; gap:8px;">
+    <input type="password" id="adminPassInput" placeholder="Пароль владельца" style="flex:1; padding:10px; border-radius:10px; border:1px solid #334155; background:#1e293b; color:#fff;">
+    <button onclick="checkAdminPass()" style="padding:10px 16px; border-radius:10px; border:none; background:#22c55e; color:#052e16; font-weight:700; cursor:pointer;">ОК</button>
+  </div>
+
   <div class="card">
-    <div class="upload-box" onclick="document.getElementById('fileInput').click()">
-      <img id="preview" alt="Фото блюда">
-      <div id="placeholder">
-        <div style="font-size: 40px; margin-bottom: 8px;">📸</div>
-        <div style="font-weight: 600; margin-bottom: 4px;">Сфотографируйте еду или выберите фото</div>
-        <div style="color: #94a3b8; font-size: 13px;">ИИ определит блюда, вес, калории и БЖУ</div>
-      </div>
+    <div class="upload-box" id="uploadBox">
+      <div style="font-size: 36px; margin-bottom: 8px;">📸</div>
+      <div style="font-weight: 600; margin-bottom: 4px;">Сфотографируйте еду или выберите фото</div>
+      <div style="font-size: 12px; color: #94a3b8;">ИИ определит блюда, вес, калории и БЖУ</div>
       <input type="file" id="fileInput" accept="image/*" style="display: none;">
     </div>
 
-    <button class="btn" id="scanBtn" onclick="analyzeFood()" disabled>Посчитать калории</button>
-    <div id="loader" style="display:none; margin:16px; color:#22c55e;">⏳ Анализирую блюдо...</div>
+    <img id="preview" class="preview">
+    <button class="btn" id="scanBtn" disabled>Посчитать калории</button>
+
+    <div id="loader" style="display:none; margin-top:16px; color:#94a3b8;">⏳ Анализируем блюдо...</div>
     <div class="result" id="resultBox"></div>
 
     <div class="paywall" id="paywallBox">
-      <div style="font-weight: 700; margin-bottom: 6px;">🔒 Попытки закончились</div>
-      <div style="font-size: 13px; color: #cbd5e1; margin-bottom: 8px;">Выберите удобный пакет для продолжения:</div>
-      <button class="btn btn-pack" onclick="buyPlan('pack')">📸 30 фото (75 Stars)</button>
-      <button class="btn btn-pro" onclick="buyPlan('unlimited')">⭐ Безлимит на 30 дней (220 Stars)</button>
+      <div style="font-weight: 700; color: #fbbf24; margin-bottom: 8px;">🔒 Бесплатные попытки закончились</div>
+      <div style="font-size: 13px; color: #cbd5e1; margin-bottom: 12px;">Выберите тариф для продолжения:</div>
+      <button class="btn btn-pack" onclick="buyPlan('pack30')">📸 30 фото (75 Stars)</button>
+      <button class="btn btn-unlim" onclick="buyPlan('unlim30')">⭐ Безлимит на 30 дней (220 Stars)</button>
     </div>
   </div>
-  <script>
-    const tg = window.Telegram && window.Telegram.WebApp;
-    if (tg) tg.expand();
 
-    let credits = parseInt(localStorage.getItem('foodscan_credits') ?? '3');
-    let proUntil = parseInt(localStorage.getItem('foodscan_pro_until') ?? '0');
-    let imageBase64 = '';
-if (window.location.search.includes('admin=1')) {
-      localStorage.setItem('foodscan_pro_until', Date.now() + 3650 * 24 * 60 * 60 * 1000);
+  <script>
+    const tg = window.Telegram ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
     }
+
+    let credits = parseInt(localStorage.getItem('foodscan_credits') || '3');
+    if (isNaN(credits)) credits = 3;
+    let proUntil = parseInt(localStorage.getItem('foodscan_pro_until') || '0');
+    let imageBase64 = '';
+    const badge = document.getElementById('creditsBadge');
+    const uploadBox = document.getElementById('uploadBox');
+    const fileInput = document.getElementById('fileInput');
+    const preview = document.getElementById('preview');
+    const scanBtn = document.getElementById('scanBtn');
+    const loader = document.getElementById('loader');
+    const resultBox = document.getElementById('resultBox');
+    const paywallBox = document.getElementById('paywallBox');
+
     function isProActive() {
       return Date.now() < proUntil;
     }
 
     function updateUI() {
-      const badge = document.getElementById('creditsBadge');
       if (isProActive()) {
-        const daysLeft = Math.max(1, Math.ceil((proUntil - Date.now()) / (1000 * 60 * 60 * 24)));
-        badge.textContent = '⭐ Безлимит (' + daysLeft + ' дн.)';
-        document.getElementById('paywallBox').style.display = 'none';
+        const days = Math.ceil((proUntil - Date.now()) / 86400000);
+        badge.innerText = '⭐ Безлимит (' + days + ' дн.)';
+        paywallBox.style.display = 'none';
       } else {
-        badge.textContent = 'Осталось: ' + credits + ' фото';
+        badge.innerText = 'Осталось: ' + credits + ' фото';
         if (credits <= 0) {
-          document.getElementById('paywallBox').style.display = 'block';
-          document.getElementById('scanBtn').disabled = true;
+          paywallBox.style.display = 'block';
+          scanBtn.disabled = true;
         } else {
-          document.getElementById('paywallBox').style.display = 'none';
+          paywallBox.style.display = 'none';
         }
       }
     }
-
     updateUI();
 
-    document.getElementById('fileInput').onchange = function(e) {
-      const files = e.target.files;
-      if (!files || !files.length) return;
+    uploadBox.onclick = function() {
+      fileInput.click();
+    };
+
+    fileInput.onchange = function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
       const reader = new FileReader();
-      reader.onload = function(ev) {
+      reader.onload = function(event) {
         const img = new Image();
         img.onload = function() {
           const canvas = document.createElement('canvas');
-          const scale = Math.min(1, 800 / img.width);
+          const maxW = 800;
+          const scale = Math.min(1, maxW / img.width);
           canvas.width = img.width * scale;
           canvas.height = img.height * scale;
-          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-          const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-          const prev = document.getElementById('preview');
-          prev.src = dataUrl;
-          prev.style.display = 'block';
-          document.getElementById('placeholder').style.display = 'none';
-          imageBase64 = dataUrl.substring(dataUrl.indexOf(',') + 1);
-          if (isProActive() || credits > 0) document.getElementById('scanBtn').disabled = false;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+          preview.src = dataUrl;
+          preview.style.display = 'block';
+          imageBase64 = dataUrl.split(',')[1];
+          if (isProActive() || credits > 0) {
+            scanBtn.disabled = false;
+          }
+          resultBox.style.display = 'none';
         };
-        img.src = ev.target.result;
+        img.src = event.target.result;
       };
-      reader.readAsDataURL(files.item(0));
+      reader.readAsDataURL(file);
     };
-    async function analyzeFood() {
-      if (!imageBase64 || (!isProActive() && credits <= 0)) return;
-      const btn = document.getElementById('scanBtn');
-      const loader = document.getElementById('loader');
-      const resultBox = document.getElementById('resultBox');
-      btn.disabled = true;
+
+    scanBtn.onclick = async function() {
+      if (!imageBase64) return;
+      if (!isProActive() && credits <= 0) {
+        paywallBox.style.display = 'block';
+        return;
+      }
+
+      scanBtn.disabled = true;
       loader.style.display = 'block';
       resultBox.style.display = 'none';
 
@@ -120,31 +143,32 @@ if (window.location.search.includes('admin=1')) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ image: imageBase64 })
         });
-        const text = await res.text();
-        if (!res.ok) throw new Error('Статус ' + res.status + ': ' + text);
-        const data = JSON.parse(text);
-        if (data.error) throw new Error(data.error);
+        const data = await res.json();
 
-        resultBox.textContent = data.reply;
-        resultBox.style.display = 'block';
-
-        if (!isProActive()) {
-          credits = Math.max(0, credits - 1);
-          localStorage.setItem('foodscan_credits', credits);
+        if (data.error) {
+          resultBox.innerText = '⚠️ ' + data.error;
+        } else {
+          resultBox.innerText = data.reply;
+          if (!isProActive()) {
+            credits = Math.max(0, credits - 1);
+            localStorage.setItem('foodscan_credits', credits);
+          }
           updateUI();
         }
       } catch (err) {
-        resultBox.textContent = '⚠️ Ошибка: ' + err.message;
-        resultBox.style.display = 'block';
+        resultBox.innerText = '⚠️ Ошибка сети: ' + err.message;
       } finally {
         loader.style.display = 'none';
-        if (isProActive() || credits > 0) btn.disabled = false;
+        if (isProActive() || credits > 0) scanBtn.disabled = false;
       }
-    }
+    };
 
     async function buyPlan(plan) {
+      if (!tg || !tg.initData) {
+        window.location.href = 'https://t.me/foodscan_kalorii_bot';
+        return;
+      }
       try {
-        
         const res = await fetch('/api/invoice', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -155,12 +179,12 @@ if (window.location.search.includes('admin=1')) {
           alert('Ошибка: ' + data.error);
           return;
         }
-        if (data.invoiceLink && tg && tg.initData) {
+        if (data.invoiceLink) {
           tg.openInvoice(data.invoiceLink, function(status) {
             if (status === 'paid') {
-              if (plan === 'unlimited') {
-                const baseTime = isProActive() ? proUntil : Date.now();
-                proUntil = baseTime + 30 * 24 * 60 * 60 * 1000;
+              if (plan === 'unlim30') {
+                const base = isProActive() ? proUntil : Date.now();
+                proUntil = base + 30 * 24 * 60 * 60 * 1000;
                 localStorage.setItem('foodscan_pro_until', proUntil);
                 updateUI();
                 tg.showAlert('🎉 Оплата прошла! Безлимит на 30 дней активирован.');
@@ -172,25 +196,30 @@ if (window.location.search.includes('admin=1')) {
               }
             }
           });
-        } else {
-          window.open( "https://t.me/foodscan_kalorii_bot",_blank");
         }
       } catch (e) {
         alert('Ошибка создания счета: ' + e.message);
       }
     }
-let taps = 0;
+
+    let taps = 0;
     function secretAdmin() {
       taps++;
       if (taps >= 5) {
         taps = 0;
-        const pass = prompt('Введите пароль владельца:');
-        if (pass === '701584') {
-          localStorage.setItem('foodscan_pro_until', Date.now() + 3650 * 24 * 60 * 60 * 1000);
-          proUntil = parseInt(localStorage.getItem('foodscan_pro_until'));
-          updateUI();
-          alert('⭐ Режим владельца включен!');
-        }
+        document.getElementById('adminBar').style.display = 'flex';
+      }
+    }
+
+    function checkAdminPass() {
+      const pass = document.getElementById('adminPassInput').value;
+      if (pass === '701584') {
+        localStorage.setItem('foodscan_pro_until', Date.now() + 3650 * 24 * 60 * 60 * 1000);
+        proUntil = parseInt(localStorage.getItem('foodscan_pro_until'));
+        document.getElementById('adminBar').style.display = 'none';
+        updateUI();
+      } else {
+        alert('Неверный пароль');
       }
     }
   </script>
