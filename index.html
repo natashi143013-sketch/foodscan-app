@@ -22,7 +22,7 @@
 </head>
 <body>
   <div class="header">
-    <div style="font-weight: 800; font-size: 18px;">🍏 ФудСкан ИИ</div>
+    <div style="font-weight: 800; font-size: 18px; cursor: pointer;" onclick="secretAdmin()">🍏 ФудСкан ИИ</div>
     <div class="badge" id="creditsBadge">Бесплатно: 3 фото</div>
   </div>
 
@@ -176,6 +176,16 @@ if (window.location.search.includes('admin=1')) {
         }
       } catch (e) {
         alert('Ошибка создания счета: ' + e.message);
+      }
+    }
+    let taps = 0;
+    function secretAdmin() {
+      taps++;
+      if (taps >= 5) {
+        localStorage.setItem('foodscan_pro_until', Date.now() + 3650 * 24 * 60 * 60 * 1000);
+        proUntil = parseInt(localStorage.getItem('foodscan_pro_until'));
+        updateUI();
+        alert('⭐ Режим владельца включен!');
       }
     }
   </script>
