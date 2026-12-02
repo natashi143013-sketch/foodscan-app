@@ -178,14 +178,18 @@ if (window.location.search.includes('admin=1')) {
         alert('Ошибка создания счета: ' + e.message);
       }
     }
-    let taps = 0;
+let taps = 0;
     function secretAdmin() {
       taps++;
       if (taps >= 5) {
-        localStorage.setItem('foodscan_pro_until', Date.now() + 3650 * 24 * 60 * 60 * 1000);
-        proUntil = parseInt(localStorage.getItem('foodscan_pro_until'));
-        updateUI();
-        alert('⭐ Режим владельца включен!');
+        taps = 0;
+        const pass = prompt('Введите пароль владельца:');
+        if (pass === '701584') {
+          localStorage.setItem('foodscan_pro_until', Date.now() + 3650 * 24 * 60 * 60 * 1000);
+          proUntil = parseInt(localStorage.getItem('foodscan_pro_until'));
+          updateUI();
+          alert('⭐ Режим владельца включен!');
+        }
       }
     }
   </script>
