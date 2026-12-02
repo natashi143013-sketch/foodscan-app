@@ -154,7 +154,7 @@ if (window.location.search.includes('admin=1')) {
           alert('Ошибка: ' + data.error);
           return;
         }
-        if (data.invoiceLink && tg) {
+        if (data.invoiceLink && tg && tg.initData) {
           tg.openInvoice(data.invoiceLink, function(status) {
             if (status === 'paid') {
               if (plan === 'unlimited') {
@@ -172,7 +172,7 @@ if (window.location.search.includes('admin=1')) {
             }
           });
         } else {
-          alert('Оплата через Telegram Stars работает при открытии приложения внутри Telegram.');
+          window.open( "https://t.me/foodscan_kalorii_bot",_blank");
         }
       } catch (e) {
         alert('Ошибка создания счета: ' + e.message);
