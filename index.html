@@ -31,7 +31,16 @@
     .btn-unlim { background: #eab308; color: #0f172a; margin-top: 10px; }
     .result { text-align: left; margin-top: 16px; background: #0f172a; padding: 16px; border-radius: 14px; line-height: 1.5; font-size: 14px; display: none; white-space: pre-line; }
     .paywall { display: none; margin-top: 16px; padding: 16px; background: rgba(245, 158, 11, 0.1); border: 1px solid #f59e0b; border-radius: 14px; }
-  </style>
+ .btn-save { background: #3b82f6; color: #fff; margin-top: 12px; }
+    .diary-card { background: #1e293b; border-radius: 20px; padding: 20px; width: 100%; max-width: 420px; box-sizing: border-box; text-align: left; margin-top: 16px; }
+    .diary-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .goal-input { background: #0f172a; border: 1px solid #334155; color: #f8fafc; padding: 4px 8px; border-radius: 8px; width: 65px; text-align: center; font-weight: 700; font-size: 14px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; background: #0f172a; padding: 12px; border-radius: 14px; text-align: center; margin-bottom: 12px; }
+    .stat-val { font-size: 16px; font-weight: 700; color: #22c55e; }
+    .stat-lbl { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+    .remaining-box { background: rgba(59, 130, 246, 0.15); border: 1px solid #3b82f6; color: #93c5fd; padding: 10px 14px; border-radius: 12px; font-size: 14px; font-weight: 600; text-align: center; margin-bottom: 14px; }
+    .meal-item { display: flex; justify-content: space-between; align-items: center; background: #0f172a; padding: 10px 12px; border-radius: 12px; margin-bottom: 8px; font-size: 13px; }
+    .del-btn { background: none; border: none; color: #ef4444; font-size: 16px; cursor: pointer; padding: 0 4px; }
 </head>
 <body>
   <div class="header">
@@ -57,7 +66,7 @@
 
     <div id="loader" style="display:none; margin-top:16px; color:#94a3b8;">⏳ Анализируем блюдо...</div>
     <div class="result" id="resultBox"></div>
-
+  <button class="btn btn-save" id="saveMealBtn" style="display:none;">➕ Добавить в дневник за сегодня</button>
     <div class="paywall" id="paywallBox">
       <div style="font-weight: 700; color: #fbbf24; margin-bottom: 8px;">🔒 Бесплатные попытки закончились</div>
       <div style="font-size: 13px; color: #cbd5e1; margin-bottom: 12px;">Выберите тариф для продолжения:</div>
@@ -65,14 +74,138 @@
       <button class="btn btn-unlim" onclick="buyPlan('unlim30')">⭐ Безлимит на 30 дней (220 Stars)</button>
     </div>
   </div>
+   <div class="diary-card">
+    <div class="diary-header">
+      <div style="font-weight: 700; font-size: 16px;">📅 Дневник за сегодня</div>
+      <div style="font-size: 12px; color: #94a3b8;">
+        Норма: <input type="number" id="dailyGoalInput" class="goal-input" value="2000"> ккал
+      </div>
+    </div>
 
+    <div class="stats-grid">
+      <div><div class="stat-val" id="totKcal">0</div><div class="stat-lbl">Ккал</div></div>
+      <div><div class="stat-val" id="totProt" style="color:#38bdf8;">0г</div><div class="stat-lbl">Белки</div></div>
+      <div><div class="stat-val" id="totFat" style="color:#fbbf24;">0г</div><div class="stat-lbl">Жиры</div></div>
+      <div><div class="stat-val" id="totCarb" style="color:#c084fc;">0г</div><div class="stat-lbl">Углеводы</div></div>
+    </div>
+
+    <div class="remaining-box" id="remainingBox">Осталось на сегодня: 2000 ккал</div>
+    <div id="mealsList"></div>
+  </div>
   <script>
     const tg = window.Telegram ? window.Telegram.WebApp : null;
     if (tg) {
       tg.ready();
       tg.expand();
     }
+   const saveMealBtn = document.getElementById('saveMealBtn');
+    const dailyGoalInput = document.getElementById('dailyGoalInput');
+    let lastParsedMeal = null;
 
+    let dailyGoal = parseInt(localStorage.getItem('foodscan_goal') || '2000');
+    dailyGoalInput.value = dailyGoal;
+    dailyGoalInput.onchange = function() {
+      dailyGoal = parseInt(this.value) || 2000;
+      localStorage.setItem('foodscan_goal', dailyGoal);
+      renderDiary();
+    };
+
+    function getTodayKey() {
+      const d = new Date();
+      return 'foodscan_diary_' + d.getFullYear() + '_' + (d.getMonth()+1) + '_' + d.getDate();
+    }
+
+    function getTodayMeals() {
+      try {
+        return JSON.parse(localStorage.getItem(getTodayKey()) || '[]');
+      } catch(e) { return []; }
+    }
+
+    function saveTodayMeals(meals) {
+      localStorage.setItem(getTodayKey(), JSON.stringify(meals));
+      renderDiary();
+    }
+
+    function parseNutrition(text) {
+      const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+      let name = lines[0] ? lines[0].replace(/[*#🍽️🥗🥘🍲🍳]/g, '').trim() : 'Блюдо';
+      if (name.length > 35) name = name.substring(0, 35) + '...';
+
+      const kcalMatch = text.match(/(?:калори[йя]|ккал|kcal)[^\d]*(\d+(?:[.,]\d+)?)/i) || text.match(/(\d+(?:[.,]\d+)?)\s*(?:ккал|kcal)/i);
+      const protMatch = text.match(/(?:белк[иов]*|б:)[^\d]*(\d+(?:[.,]\d+)?)/i);
+      const fatMatch  = text.match(/(?:жир[ыов]*|ж:)[^\d]*(\d+(?:[.,]\d+)?)/i);
+      const carbMatch = text.match(/(?:углевод[ыов]*|у:)[^\d]*(\d+(?:[.,]\d+)?)/i);
+
+      return {
+        name: name,
+        kcal: kcalMatch ? Math.round(parseFloat(kcalMatch[1].replace(',', '.'))) : 0,
+        prot: protMatch ? Math.round(parseFloat(protMatch[1].replace(',', '.'))) : 0,
+        fat:  fatMatch  ? Math.round(parseFloat(fatMatch[1].replace(',', '.')))  : 0,
+        carb: carbMatch ? Math.round(parseFloat(carbMatch[1].replace(',', '.'))) : 0
+      };
+    }
+
+    function renderDiary() {
+      const meals = getTodayMeals();
+      let totKcal = 0, totProt = 0, totFat = 0, totCarb = 0;
+      const listEl = document.getElementById('mealsList');
+      listEl.innerHTML = '';
+
+      meals.forEach((m, idx) => {
+        totKcal += m.kcal;
+        totProt += m.prot;
+        totFat  += m.fat;
+        totCarb += m.carb;
+
+        const div = document.createElement('div');
+        div.className = 'meal-item';
+        div.innerHTML = 
+          <div>
+            <div style="font-weight:600; color:#f8fafc;">${m.name}</div>
+            <div style="font-size:11px; color:#94a3b8;">${m.kcal} ккал • Б: ${m.prot}г Ж: ${m.fat}г У: ${m.carb}г</div>
+          </div>
+          <button class="del-btn" onclick="deleteMeal(${idx})" title="Удалить">✕</button>
+        ;
+        listEl.appendChild(div);
+      });
+
+      if (meals.length === 0) {
+        listEl.innerHTML = '<div style="font-size:12px; color:#64748b; text-align:center; padding:8px;">Пока ничего не добавлено за сегодня</div>';
+      }
+
+      document.getElementById('totKcal').innerText = totKcal;
+      document.getElementById('totProt').innerText = totProt + 'г';
+      document.getElementById('totFat').innerText  = totFat + 'г';
+      document.getElementById('totCarb').innerText = totCarb + 'г';
+
+      const rem = dailyGoal - totKcal;
+      const remBox = document.getElementById('remainingBox');
+      if (rem >= 0) {
+        remBox.style.background = 'rgba(59, 130, 246, 0.15)';
+        remBox.style.borderColor = '#3b82f6';
+        remBox.style.color = '#93c5fd';
+        remBox.innerText = Осталось на сегодня: ${rem} ккал;
+      } else {
+        remBox.style.background = 'rgba(239, 68, 68, 0.15)';
+        remBox.style.borderColor = '#ef4444';
+        remBox.style.color = '#fca5a5';
+        remBox.innerText = Превышение нормы на ${Math.abs(rem)} ккал;
+      }
+    }
+
+    window.deleteMeal = function(idx) {
+      const meals = getTodayMeals();
+      meals.splice(idx, 1);
+      saveTodayMeals(meals);
+    };
+  saveMealBtn.onclick = function() {
+      if (!lastParsedMeal) return;
+      const meals = getTodayMeals();
+      meals.push(lastParsedMeal);
+      saveTodayMeals(meals);
+      saveMealBtn.style.display = 'none';
+      if (tg && tg.showAlert) tg.showAlert('✅ Добавлено в дневник за сегодня!');
+    };
     let credits = parseInt(localStorage.getItem('foodscan_credits') || '3');
     if (isNaN(credits)) credits = 3;
     let proUntil = parseInt(localStorage.getItem('foodscan_pro_until') || '0');
@@ -106,7 +239,7 @@
       }
     }
     updateUI();
-
+  renderDiary();
     uploadBox.onclick = function() {
       fileInput.click();
     };
@@ -133,6 +266,9 @@
             scanBtn.disabled = false;
           }
           resultBox.style.display = 'none';
+    
+          saveMealBtn.style.display = 'none';
+        };
         };
         img.src = event.target.result;
       };
@@ -149,7 +285,7 @@
       scanBtn.disabled = true;
       loader.style.display = 'block';
       resultBox.style.display = 'none';
-
+     saveMealBtn.style.display = 'none';
       try {
         const res = await fetch('/api/scan', {
           method: 'POST',
@@ -162,6 +298,10 @@
           resultBox.innerText = '⚠️ ' + data.error;
         } else {
           resultBox.innerText = data.reply;
+          lastParsedMeal = parseNutrition(data.reply);
+          if (lastParsedMeal.kcal > 0) {
+            saveMealBtn.style.display = 'block';
+          }
           if (!isProActive()) {
             credits = Math.max(0, credits - 1);
             localStorage.setItem('foodscan_credits', credits);
